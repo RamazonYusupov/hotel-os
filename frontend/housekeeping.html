@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Housekeeping Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge"
+        style="background: rgba(234, 179, 8, 0.15); color: var(--status-cleaning);">Housekeeping Dashboard</span></h1>
+    <nav class="nav-bar">
+      <a href="/">Admin Dashboard</a>
+      <a href="/reception.html">Reception</a>
+      <a href="/room-service.html">Room Service</a>
+      <a href="/housekeeping.html" class="active">Housekeeping</a>
+      <a href="/maintenance.html">Maintenance</a>
+    </nav>
+  </header>
+
+  <main class="portal-container">
+    <div class="queue-columns">
+      <!-- 1. Pending Queue (Dirty or Cleaning) -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>🧹 Cleaning Tasks Pending</h2>
+          <span class="badge" id="pending-count" style="background: var(--status-dirty); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="pending-queue-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No rooms require
+            cleaning.</p>
+        </div>
+      </section>
+
+      <!-- 2. Finished Queue (Clean) -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>✓ Completed Cleaning Tasks</h2>
+          <span class="badge" id="finished-count" style="background: var(--status-clean); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="finished-queue-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No rooms cleaned
+            in this session.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const HOUSEKEEPING_API = "http://localhost:8004";
+
+    async function loadQueue() {
+      try {
+        const response = await fetch(`${HOUSEKEEPING_API}/queue`);
+        if (response.ok) {
+          const queue = await response.json();
+          renderQueue(queue);
+        }
+      } catch (err) {
+        console.error("Error fetching housekeeping queue:", err);
+      }
+    }
+
+    function renderQueue(queue) {
+      const pendingList = document.getElementById("pending-queue-list");
+      const finishedList = document.getElementById("finished-queue-list");
+
+      const pendingTasks = queue.filter(t => t.status !== "Clean");
+      const finishedTasks = queue.filter(t => t.status === "Clean");
+
+      document.getElementById("pending-count").innerText = pendingTasks.length;
+      document.getElementById("finished-count").innerText = finishedTasks.length;
+
+      // Render Pending
+      if (pendingTasks.length === 0) {
+        pendingList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No rooms require cleaning.</p>`;
+      } else {
+        pendingList.innerHTML = "";
+        pendingTasks.forEach(task => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+
+          let actionHtml = "";
+          if (task.status === "Dirty") {
+            actionHtml = `
+              <div style="display: flex; gap: 0.5rem; width: 100%;">
+                <input type="text" placeholder="Housekeeper Name" id="hk-staff-${task.room_number}" style="font-size: 0.8rem; padding: 0.4rem 0.6rem;">
+                <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; white-space: nowrap;" onclick="assignCleaning(${task.room_number})">Start Clean</button>
+              </div>
+            `;
+          } else if (task.status === "Cleaning") {
+            actionHtml = `
+              <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">Assigned: <strong>${task.assigned_housekeeper}</strong></span>
+                <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--status-clean);" onclick="completeCleaning(${task.room_number})">Finish</button>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${task.room_number}</span>
+              <span class="status-badge ${task.status.toLowerCase()}">${task.status}</span>
+            </div>
+            ${actionHtml}
+          `;
+          pendingList.appendChild(card);
+        });
+      }
+
+      // Render Finished
+      if (finishedTasks.length === 0) {
+        finishedList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No rooms cleaned in this session.</p>`;
+      } else {
+        finishedList.innerHTML = "";
+        finishedTasks.forEach(task => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${task.room_number}</span>
+              <span class="status-badge clean">${task.status}</span>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">
+              Cleaned by: <strong>${task.assigned_housekeeper || "N/A"}</strong>
+            </div>
+          `;
+          finishedList.appendChild(card);
+        });
+      }
+    }
+
+    async function assignCleaning(roomNumber) {
+      const input = document.getElementById(`hk-staff-${roomNumber}`);
+      const staffName = input.value.trim();
+      if (!staffName) {
+        alert("Please enter a Housekeeper Name.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${HOUSEKEEPING_API}/queue/${roomNumber}/assign?housekeeper_name=${encodeURIComponent(staffName)}`, {
+          method: "POST"
+        });
+        if (response.ok) {
+          await loadQueue();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function completeCleaning(roomNumber) {
+      try {
+        const response = await fetch(`${HOUSEKEEPING_API}/queue/${roomNumber}/complete`, {
+          method: "POST"
+        });
+        if (response.ok) {
+          await loadQueue();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // WebSocket logic
+    let socket = null;
+    function initWebSocket() {
+      const wsUrl = `ws://${window.location.host}/ws`;
+      socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "subscribe", topic: "*" }));
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const { topic } = data;
+          if (topic === "room_status_changed" || topic === "room_vacated") {
+            loadQueue();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      socket.onclose = () => {
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    // Init
+    loadQueue();
+    initWebSocket();
+  </script>
+</body>
+
+</html>

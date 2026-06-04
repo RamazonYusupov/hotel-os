@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Admin Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge">Admin Dashboard</span></h1>
+    <nav class="nav-bar">
+      <a href="/" class="active">Admin Dashboard</a>
+      <a href="/reception.html">Reception</a>
+      <a href="/room-service.html">Room Service</a>
+      <a href="/housekeeping.html">Housekeeping</a>
+      <a href="/maintenance.html">Maintenance</a>
+    </nav>
+  </header>
+
+  <main class="dashboard-container">
+    <!-- 1. Stats Bar -->
+    <section class="stats-bar">
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--status-clean);">✓</div>
+        <div class="stat-info">
+          <h3 id="stat-ready-val">0</h3>
+          <p id="stat-ready-pct">Ready (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: var(--status-occupied);">🏠</div>
+        <div class="stat-info">
+          <h3 id="stat-occupied-val">0</h3>
+          <p id="stat-occupied-pct">Occupied (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(249, 115, 22, 0.15); color: var(--status-dirty);">🧹</div>
+        <div class="stat-info">
+          <h3 id="stat-dirty-val">0</h3>
+          <p id="stat-dirty-pct">Dirty (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--status-maintenance);">🛠</div>
+        <div class="stat-info">
+          <h3 id="stat-maintenance-val">0</h3>
+          <p id="stat-maintenance-pct">Maintenance (0%)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Room Grid Section -->
+    <section class="glass-card room-grid-card">
+      <div class="room-grid-header">
+        <h2>Room Inventory Status</h2>
+        <div class="room-legend">
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-clean);"></span>Clean</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-occupied);"></span>Occupied
+          </div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-dirty);"></span>Dirty</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-cleaning);"></span>Cleaning
+          </div>
+          <div class="legend-item"><span class="legend-dot"
+              style="background: var(--status-maintenance);"></span>Maintenance</div>
+        </div>
+      </div>
+
+      <!-- Interactive grid: 24 rooms grouped by floor -->
+      <div id="floors-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Floor 3 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 3</h3>
+          <div class="room-grid" id="floor-3-grid"></div>
+        </div>
+        <!-- Floor 2 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 2</h3>
+          <div class="room-grid" id="floor-2-grid"></div>
+        </div>
+        <!-- Floor 1 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 1</h3>
+          <div class="room-grid" id="floor-1-grid"></div>
+        </div>
+      </div>
+
+      <!-- Room Details overlay panel -->
+      <div class="room-detail-panel" id="room-detail-panel">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+          <h3 id="detail-title" style="font-size: 1.3rem; font-weight: 700;">Room 101 Details</h3>
+          <button class="btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+            onclick="closeDetails()">Close</button>
+        </div>
+        <div class="room-detail-grid">
+          <div>
+            <p><strong>Type:</strong> <span id="detail-type">-</span></p>
+            <p><strong>Price:</strong> $<span id="detail-price">-</span>/night</p>
+            <p><strong>Status:</strong> <span id="detail-status">-</span></p>
+          </div>
+          <div>
+            <p><strong>Guest Name:</strong> <span id="detail-guest">-</span></p>
+            <p><strong>Nights Reserved:</strong> <span id="detail-nights">-</span></p>
+          </div>
+        </div>
+        <div id="detail-actions"
+          style="margin-top: 1rem; border-top: 1px solid var(--glass-border); padding-top: 1rem; display: flex; gap: 1rem;">
+          <!-- Action buttons injected dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. Service Monitors -->
+    <section class="monitors-column">
+      <!-- Housekeeping Queue -->
+      <div class="glass-card monitor-card">
+        <div class="monitor-header">
+          <h2>🧹 Housekeeping Queue</h2>
+          <span class="badge" id="housekeeping-count">0 active</span>
+        </div>
+        <div class="monitor-list" id="housekeeping-monitor-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No rooms in
+            cleaning queue.</p>
+        </div>
+      </div>
+
+      <!-- Room Service Orders -->
+      <div class="glass-card monitor-card">
+        <div class="monitor-header">
+          <h2>🍔 Room Service Orders</h2>
+          <span class="badge" id="orders-count">0 active</span>
+        </div>
+        <div class="monitor-list" id="orders-monitor-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders
+            placed.</p>
+        </div>
+      </div>
+
+      <!-- Maintenance Requests -->
+      <div class="glass-card monitor-card">
+        <div class="monitor-header">
+          <h2>🛠 Maintenance Issues</h2>
+          <span class="badge" id="maintenance-count">0 active</span>
+        </div>
+        <div class="monitor-list" id="maintenance-monitor-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No reports
+            filed.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Developer Event Terminal -->
+    <section class="glass-card terminal-card">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <div class="terminal-dots">
+            <span class="terminal-dot red"></span>
+            <span class="terminal-dot yellow"></span>
+            <span class="terminal-dot green"></span>
+          </div>
+          <span>developer_event_terminal.log</span>
+          <span class="terminal-pulse"></span>
+        </div>
+        <div class="terminal-controls">
+          <select id="terminal-filter" class="terminal-filter" onchange="filterTerminalLogs()">
+            <option value="all">All Events</option>
+            <option value="guest_checked_in">guest_checked_in</option>
+            <option value="room_vacated">room_vacated</option>
+            <option value="room_status_changed">room_status_changed</option>
+            <option value="room_service">room_service_*</option>
+            <option value="maintenance">maintenance_*</option>
+          </select>
+          <label class="terminal-checkbox">
+            <input type="checkbox" id="terminal-autoscroll" checked style="width: auto;"> Auto-scroll
+          </label>
+          <button class="btn-secondary"
+            style="padding: 0.25rem 0.5rem; font-size: 0.75rem; font-family: 'Fira Code', monospace;"
+            onclick="clearTerminal()">Clear</button>
+        </div>
+      </div>
+      <div class="terminal-logs" id="terminal-logs">
+        <!-- Log items stream here -->
+      </div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Guest Portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge" id="guest-header-room">Room -</span></h1>
+    <nav class="nav-bar">
+      <span style="align-self: center; font-weight: 600; color: var(--accent);" id="guest-header-name">Welcome,
+        Guest</span>
+      <button class="btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.85rem;"
+        onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <main class="dashboard-container" style="grid-template-columns: 1fr 1fr;">
+    <!-- LEFT COLUMN: Actions -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+      <!-- Food Menu -->
+      <section class="glass-card">
+        <h2
+          style="font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          🍔 In-Room Dining Menu</h2>
+        <div class="menu-grid">
+          <div class="menu-item-card">
+            <span class="menu-item-name">Gourmet Burger</span>
+            <span class="menu-item-price">$15.00</span>
+            <div class="menu-item-qty">
+              <span class="qty-btn" onclick="updateQty('Burger', -1)">-</span>
+              <span id="qty-Burger" style="font-weight: 600; min-width: 20px;">0</span>
+              <span class="qty-btn" onclick="updateQty('Burger', 1)">+</span>
+            </div>
+          </div>
+          <div class="menu-item-card">
+            <span class="menu-item-name">Pepperoni Pizza</span>
+            <span class="menu-item-price">$18.00</span>
+            <div class="menu-item-qty">
+              <span class="qty-btn" onclick="updateQty('Pizza', -1)">-</span>
+              <span id="qty-Pizza" style="font-weight: 600; min-width: 20px;">0</span>
+              <span class="qty-btn" onclick="updateQty('Pizza', 1)">+</span>
+            </div>
+          </div>
+          <div class="menu-item-card">
+            <span class="menu-item-name">Caesar Salad</span>
+            <span class="menu-item-price">$12.00</span>
+            <div class="menu-item-qty">
+              <span class="qty-btn" onclick="updateQty('Salad', -1)">-</span>
+              <span id="qty-Salad" style="font-weight: 600; min-width: 20px;">0</span>
+              <span class="qty-btn" onclick="updateQty('Salad', 1)">+</span>
+            </div>
+          </div>
+          <div class="menu-item-card">
+            <span class="menu-item-name">Fresh Brew Coffee</span>
+            <span class="menu-item-price">$4.00</span>
+            <div class="menu-item-qty">
+              <span class="qty-btn" onclick="updateQty('Coffee', -1)">-</span>
+              <span id="qty-Coffee" style="font-weight: 600; min-width: 20px;">0</span>
+              <span class="qty-btn" onclick="updateQty('Coffee', 1)">+</span>
+            </div>
+          </div>
+        </div>
+        <div class="order-summary">
+          <div>
+            <span style="font-size: 0.9rem; color: var(--text-secondary);">Order Total:</span>
+            <h3 style="font-size: 1.5rem; font-weight: 700;" id="menu-total-price">$0.00</h3>
+          </div>
+          <button class="btn-primary" onclick="submitOrder()">Place Order</button>
+        </div>
+      </section>
+
+      <!-- Report Issue -->
+      <section class="glass-card">
+        <h2
+          style="font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+          🛠 Report Maintenance Issue</h2>
+        <form onsubmit="submitIssue(event)" style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 0.25rem;">Urgency Level</label>
+            <select id="issue-urgency" required>
+              <option value="Low">Low (Non-critical request)</option>
+              <option value="Medium" selected>Medium (Standard repair)</option>
+              <option value="High">High (Immediate assistance needed)</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.85rem; margin-bottom: 0.25rem;">Problem Description</label>
+            <textarea id="issue-description" required rows="3"
+              placeholder="Describe the issue in detail... e.g. Heater not blowing warm air."></textarea>
+          </div>
+          <button type="submit" class="btn-primary" style="align-self: flex-end;">File Report</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Real-time Lists -->
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+      <!-- Active Orders -->
+      <section class="glass-card" style="flex-grow: 1; display: flex; flex-direction: column; min-height: 250px;">
+        <h2 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem;">🍔 My Active Food Orders</h2>
+        <div class="monitor-list" id="my-orders-list" style="flex-grow: 1;">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders placed
+            yet.</p>
+        </div>
+      </section>
+
+      <!-- Active Maintenance -->
+      <section class="glass-card" style="flex-grow: 1; display: flex; flex-direction: column; min-height: 250px;">
+        <h2 style="font-size: 1.3rem; font-weight: 700; margin-bottom: 1rem;">🛠 My Maintenance Tickets</h2>
+        <div class="monitor-list" id="my-issues-list" style="flex-grow: 1;">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No reports filed
+            yet.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const guestRoom = sessionStorage.getItem("guest_room");
+    const guestName = sessionStorage.getItem("guest_name");
+
+    // Redirect if not logged in
+    if (!guestRoom || !guestName) {
+      window.location.href = "guest.html";
+    }
+
+    document.getElementById("guest-header-room").innerText = `Room ${guestRoom}`;
+    document.getElementById("guest-header-name").innerText = `Welcome, ${guestName}`;
+
+    // Item pricing
+    const MENU_PRICES = {
+      "Burger": 15.00,
+      "Pizza": 18.00,
+      "Salad": 12.00,
+      "Coffee": 4.00
+    };
+
+    const cart = {
+      "Burger": 0,
+      "Pizza": 0,
+      "Salad": 0,
+      "Coffee": 0
+    };
+
+    function updateQty(item, amount) {
+      const current = cart[item];
+      const newQty = Math.max(0, current + amount);
+      cart[item] = newQty;
+      document.getElementById(`qty-${item}`).innerText = newQty;
+
+      calculateTotal();
+    }
+
+    function calculateTotal() {
+      let total = 0.0;
+      for (const item in cart) {
+        total += cart[item] * MENU_PRICES[item];
+      }
+      document.getElementById("menu-total-price").innerText = `$${total.toFixed(2)}`;
+    }
+
+    // Submit Order
+    async function submitOrder() {
+      const items = [];
+      for (const item in cart) {
+        if (cart[item] > 0) {
+          items.push({
+            name: item === "Burger" ? "Gourmet Burger" :
+              item === "Pizza" ? "Pepperoni Pizza" :
+                item === "Salad" ? "Caesar Salad" : "Fresh Brew Coffee",
+            price: MENU_PRICES[item],
+            quantity: cart[item]
+          });
+        }
+      }
+
+      if (items.length === 0) {
+        alert("Please add at least one item to your cart.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`http://localhost:8002/orders?room_number=${guestRoom}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(items)
+        });
+
+        if (response.ok) {
+          // Clear cart
+          for (const item in cart) {
+            cart[item] = 0;
+            document.getElementById(`qty-${item}`).innerText = 0;
+          }
+          calculateTotal();
+          await fetchGuestData();
+        } else {
+          alert("Error placing order. Please try again.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Connection failure.");
+      }
+    }
+
+    // Submit Issue
+    async function submitIssue(event) {
+      event.preventDefault();
+      const desc = document.getElementById("issue-description").value;
+      const urgency = document.getElementById("issue-urgency").value;
+
+      try {
+        const response = await fetch(`http://localhost:8003/issues?room_number=${guestRoom}&description=${encodeURIComponent(desc)}&urgency=${urgency}`, {
+          method: "POST"
+        });
+
+        if (response.ok) {
+          document.getElementById("issue-description").value = "";
+          await fetchGuestData();
+        } else {
+          alert("Error reporting issue.");
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Fetch My Orders & Issues
+    async function fetchGuestData() {
+      try {
+        // Fetch orders
+        const ordersRes = await fetch(`http://localhost:8002/orders/room/${guestRoom}`);
+        if (ordersRes.ok) {
+          const orders = await ordersRes.json();
+          renderOrders(orders);
+        }
+
+        // Fetch issues
+        const issuesRes = await fetch(`http://localhost:8003/issues`);
+        if (issuesRes.ok) {
+          const issues = await issuesRes.json();
+          // Filter issues matching our room
+          const roomIssues = issues.filter(i => i.room_number == guestRoom);
+          renderIssues(roomIssues);
+        }
+      } catch (err) {
+        console.error("Error loading guest dashboard lists:", err);
+      }
+    }
+
+    function renderOrders(orders) {
+      const container = document.getElementById("my-orders-list");
+      if (orders.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders placed yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      orders.reverse().forEach(order => {
+        const item = document.createElement("div");
+        item.className = "item-card";
+        const itemNames = order.items.map(i => `${i.name} (x${i.quantity})`).join(", ");
+        item.innerHTML = `
+          <div class="item-desc">
+            <h4>Order Details - $${order.total_price.toFixed(2)}</h4>
+            <p>${itemNames}</p>
+          </div>
+          <span class="status-badge ${order.status.toLowerCase().replace(/ /g, '')}">${order.status}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function renderIssues(issues) {
+      const container = document.getElementById("my-issues-list");
+      if (issues.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No reports filed yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      issues.reverse().forEach(issue => {
+        const item = document.createElement("div");
+        item.className = "item-card";
+        item.innerHTML = `
+          <div class="item-desc">
+            <h4>${issue.description} <span class="urgency-badge ${issue.urgency.toLowerCase()}">${issue.urgency}</span></h4>
+            <p>${issue.assigned_technician ? `Technician: ${issue.assigned_technician}` : 'Awaiting assignment'}</p>
+          </div>
+          <span class="status-badge ${issue.status.toLowerCase()}">${issue.status}</span>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // WebSocket logic
+    let socket = null;
+    function initWebSocket() {
+      const wsUrl = `ws://${window.location.host}/ws`;
+      socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "subscribe", topic: "*" }));
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const { topic, payload } = data;
+
+          // If this room checked out, log out
+          if (topic === "room_vacated" && payload.room_number == guestRoom) {
+            alert("This room has been checked out. Logging out...");
+            logout();
+            return;
+          }
+
+          // If status changes are relevant, reload lists
+          if (
+            topic.startsWith("room_service") ||
+            topic.startsWith("maintenance") ||
+            (topic === "room_status_changed" && payload.room_number == guestRoom)
+          ) {
+            fetchGuestData();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      socket.onclose = () => {
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = "guest.html";
+    }
+
+    // Initial load
+    fetchGuestData();
+    initWebSocket();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Maintenance Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge"
+        style="background: rgba(239, 68, 68, 0.15); color: var(--status-maintenance);">Maintenance Dashboard</span></h1>
+    <nav class="nav-bar">
+      <a href="/">Admin Dashboard</a>
+      <a href="/reception.html">Reception</a>
+      <a href="/room-service.html">Room Service</a>
+      <a href="/housekeeping.html">Housekeeping</a>
+      <a href="/maintenance.html" class="active">Maintenance</a>
+    </nav>
+  </header>
+
+  <main class="portal-container" style="max-width: 1200px;">
+    <div class="queue-columns" style="grid-template-columns: repeat(3, 1fr);">
+
+      <!-- 1. Pending Queue -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>🛠 Pending Issues</h2>
+          <span class="badge" id="pending-count" style="background: var(--status-maintenance); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="pending-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No pending
+            issues.</p>
+        </div>
+      </section>
+
+      <!-- 2. Assigned Queue -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>🔧 In Progress</h2>
+          <span class="badge" id="assigned-count" style="background: var(--status-dirty); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="assigned-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No active
+            assignments.</p>
+        </div>
+      </section>
+
+      <!-- 3. Resolved Queue -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>✓ Resolved Issues</h2>
+          <span class="badge" id="resolved-count" style="background: var(--status-clean); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="resolved-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No resolved
+            issues in this session.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const MAINTENANCE_API = "http://localhost:8003";
+
+    async function loadIssues() {
+      try {
+        const response = await fetch(`${MAINTENANCE_API}/issues`);
+        if (response.ok) {
+          const issues = await response.json();
+          renderIssues(issues);
+        }
+      } catch (err) {
+        console.error("Error loading maintenance issues:", err);
+      }
+    }
+
+    function renderIssues(issues) {
+      const pendingList = document.getElementById("pending-list");
+      const assignedList = document.getElementById("assigned-list");
+      const resolvedList = document.getElementById("resolved-list");
+
+      const pendingIssues = issues.filter(i => i.status === "Pending");
+      const assignedIssues = issues.filter(i => i.status === "Assigned");
+      const resolvedIssues = issues.filter(i => i.status === "Resolved");
+
+      document.getElementById("pending-count").innerText = pendingIssues.length;
+      document.getElementById("assigned-count").innerText = assignedIssues.length;
+      document.getElementById("resolved-count").innerText = resolvedIssues.length;
+
+      // Urgency badge renderer helper
+      const urgencyBadge = (urg) => `<span class="urgency-badge ${urg.toLowerCase()}">${urg}</span>`;
+
+      // 1. Render Pending
+      if (pendingIssues.length === 0) {
+        pendingList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No pending issues.</p>`;
+      } else {
+        pendingList.innerHTML = "";
+        pendingIssues.forEach(issue => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${issue.room_number}</span>
+              ${urgencyBadge(issue.urgency)}
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">${issue.description}</p>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" placeholder="Technician Name" id="tech-${issue.issue_id}" style="font-size: 0.8rem; padding: 0.4rem 0.6rem;">
+              <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; white-space: nowrap;" onclick="assignTechnician('${issue.issue_id}')">Assign</button>
+            </div>
+          `;
+          pendingList.appendChild(card);
+        });
+      }
+
+      // 2. Render Assigned
+      if (assignedIssues.length === 0) {
+        assignedList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No active assignments.</p>`;
+      } else {
+        assignedList.innerHTML = "";
+        assignedIssues.forEach(issue => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${issue.room_number}</span>
+              ${urgencyBadge(issue.urgency)}
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">${issue.description}</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+              <span style="font-size: 0.85rem; color: var(--text-secondary);">Tech: <strong>${issue.assigned_technician}</strong></span>
+              <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--status-clean);" onclick="resolveIssue('${issue.issue_id}')">Resolve</button>
+            </div>
+          `;
+          assignedList.appendChild(card);
+        });
+      }
+
+      // 3. Render Resolved
+      if (resolvedIssues.length === 0) {
+        resolvedList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No resolved issues.</p>`;
+      } else {
+        resolvedList.innerHTML = "";
+        // Show newest resolved first
+        resolvedIssues.reverse().forEach(issue => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${issue.room_number}</span>
+              <span class="status-badge clean">Resolved</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem;">${issue.description}</p>
+            <div style="font-size: 0.8rem; color: var(--text-secondary);">
+              Resolved by: <strong>${issue.assigned_technician || "N/A"}</strong>
+            </div>
+          `;
+          resolvedList.appendChild(card);
+        });
+      }
+    }
+
+    async function assignTechnician(issueId) {
+      const input = document.getElementById(`tech-${issueId}`);
+      const techName = input.value.trim();
+      if (!techName) {
+        alert("Please enter a Technician Name.");
+        return;
+      }
+
+      try {
+        const response = await fetch(`${MAINTENANCE_API}/issues/${issueId}/assign?assigned_technician=${encodeURIComponent(techName)}`, {
+          method: "POST"
+        });
+        if (response.ok) {
+          await loadIssues();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function resolveIssue(issueId) {
+      try {
+        const response = await fetch(`${MAINTENANCE_API}/issues/${issueId}/resolve`, {
+          method: "POST"
+        });
+        if (response.ok) {
+          await loadIssues();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // WebSocket logic
+    let socket = null;
+    function initWebSocket() {
+      const wsUrl = `ws://${window.location.host}/ws`;
+      socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "subscribe", topic: "*" }));
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const { topic } = data;
+          if (topic.startsWith("maintenance") || topic === "room_status_changed") {
+            loadIssues();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      socket.onclose = () => {
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    // Init
+    loadIssues();
+    initWebSocket();
+  </script>
+</body>
+
+</html>

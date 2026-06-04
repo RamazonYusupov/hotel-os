@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Reception Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge"
+        style="background: rgba(59, 130, 246, 0.15); color: var(--status-occupied);">Reception Dashboard</span></h1>
+    <nav class="nav-bar">
+      <a href="/">Admin Dashboard</a>
+      <a href="/reception.html" class="active">Reception</a>
+      <a href="/room-service.html">Room Service</a>
+      <a href="/housekeeping.html">Housekeeping</a>
+      <a href="/maintenance.html">Maintenance</a>
+    </nav>
+  </header>
+
+  <main class="dashboard-container" style="grid-template-columns: 1fr;">
+    <!-- Stats Bar -->
+    <section class="stats-bar">
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--status-clean);">✓</div>
+        <div class="stat-info">
+          <h3 id="stat-ready-val">0</h3>
+          <p id="stat-ready-pct">Ready (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(59, 130, 246, 0.15); color: var(--status-occupied);">🏠</div>
+        <div class="stat-info">
+          <h3 id="stat-occupied-val">0</h3>
+          <p id="stat-occupied-pct">Occupied (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(249, 115, 22, 0.15); color: var(--status-dirty);">🧹</div>
+        <div class="stat-info">
+          <h3 id="stat-dirty-val">0</h3>
+          <p id="stat-dirty-pct">Dirty/Cleaning (0%)</p>
+        </div>
+      </div>
+      <div class="glass-card stat-item">
+        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.15); color: var(--status-maintenance);">🛠</div>
+        <div class="stat-info">
+          <h3 id="stat-maintenance-val">0</h3>
+          <p id="stat-maintenance-pct">Maintenance (0%)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Room Grid -->
+    <section class="glass-card room-grid-card">
+      <div class="room-grid-header">
+        <h2>Room Inventory & Occupancy Manager</h2>
+        <div class="room-legend">
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-clean);"></span>Clean</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-occupied);"></span>Occupied
+          </div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-dirty);"></span>Dirty</div>
+          <div class="legend-item"><span class="legend-dot" style="background: var(--status-cleaning);"></span>Cleaning
+          </div>
+          <div class="legend-item"><span class="legend-dot"
+              style="background: var(--status-maintenance);"></span>Maintenance</div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <!-- Floor 3 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 3</h3>
+          <div class="room-grid" id="floor-3-grid"></div>
+        </div>
+        <!-- Floor 2 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 2</h3>
+          <div class="room-grid" id="floor-2-grid"></div>
+        </div>
+        <!-- Floor 1 -->
+        <div>
+          <h3 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-secondary);">Floor 1</h3>
+          <div class="room-grid" id="floor-1-grid"></div>
+        </div>
+      </div>
+
+      <!-- Room Detail Panel -->
+      <div class="room-detail-panel" id="room-detail-panel">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+          <h3 id="detail-title" style="font-size: 1.3rem; font-weight: 700;">Room Details</h3>
+          <button class="btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;"
+            onclick="closeDetails()">Close</button>
+        </div>
+        <div class="room-detail-grid">
+          <div>
+            <p><strong>Type:</strong> <span id="detail-type">-</span></p>
+            <p><strong>Price:</strong> $<span id="detail-price">-</span>/night</p>
+            <p><strong>Status:</strong> <span id="detail-status">-</span></p>
+          </div>
+          <div>
+            <p><strong>Guest Name:</strong> <span id="detail-guest">-</span></p>
+            <p><strong>Nights Reserved:</strong> <span id="detail-nights">-</span></p>
+          </div>
+        </div>
+        <div id="detail-actions"
+          style="margin-top: 1rem; border-top: 1px solid var(--glass-border); padding-top: 1rem; display: flex; gap: 1rem;">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+
+      <!-- Check-in form -->
+      <div class="room-detail-panel" id="checkin-panel" style="display: none; border-color: var(--accent);">
+        <h3 style="margin-bottom: 1rem; font-size: 1.2rem; font-weight: 700; color: var(--accent);">Check-in Guest for
+          Room <span id="checkin-room-num"></span></h3>
+        <form id="checkin-form" onsubmit="submitCheckin(event)"
+          style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <input type="hidden" id="checkin-room-input">
+          <div>
+            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Guest Name</label>
+            <input type="text" id="checkin-name" required placeholder="John Doe">
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Nights</label>
+            <input type="number" id="checkin-nights" required min="1" max="30" value="1">
+          </div>
+          <div style="grid-column: 1 / -1; display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+            <button type="button" class="btn-secondary" onclick="cancelCheckin()">Cancel</button>
+            <button type="submit" class="btn-primary">Confirm Check-in</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Checkout form -->
+      <div class="room-detail-panel" id="checkout-panel" style="display: none; border-color: var(--status-dirty);">
+        <h3 style="margin-bottom: 1rem; font-size: 1.2rem; font-weight: 700; color: var(--status-dirty);">Check-out
+          Guest from Room <span id="checkout-room-num"></span></h3>
+        <form id="checkout-form" onsubmit="submitCheckout(event)"
+          style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <input type="hidden" id="checkout-room-input">
+          <div>
+            <label style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Discount Code</label>
+            <input type="text" id="checkout-discount" placeholder="SAVE10, WELCOME20">
+          </div>
+          <div style="display: flex; align-items: center; padding-top: 1.2rem;">
+            <label class="terminal-checkbox">
+              <input type="checkbox" id="checkout-late" style="width: auto;"> Late Checkout
+            </label>
+          </div>
+          <div style="grid-column: 1 / -1; display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+            <button type="button" class="btn-secondary" onclick="cancelCheckout()">Cancel</button>
+            <button type="submit" class="btn-primary"
+              style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">Confirm Checkout & Bill</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let rooms = [];
+    const RECEPTION_API = "http://localhost:8001";
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await fetchRooms();
+      initWebSocket();
+    });
+
+    async function fetchRooms() {
+      try {
+        const response = await fetch(`${RECEPTION_API}/rooms`);
+        if (response.ok) {
+          rooms = await response.json();
+          renderAll();
+        }
+      } catch (err) {
+        console.error("Error loading rooms:", err);
+      }
+    }
+
+    function initWebSocket() {
+      const wsUrl = `ws://${window.location.host}/ws`;
+      const socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "subscribe", topic: "*" }));
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const { topic, payload } = data;
+
+          if (topic === "guest_checked_in") {
+            const room = rooms.find(r => r.room_number === payload.room_number);
+            if (room) {
+              room.status = "Occupied";
+              room.guest_name = payload.guest_name;
+              room.nights = payload.nights;
+            }
+          } else if (topic === "room_vacated") {
+            const room = rooms.find(r => r.room_number === payload.room_number);
+            if (room) {
+              room.status = "Dirty";
+              room.guest_name = null;
+              room.nights = null;
+            }
+          } else if (topic === "room_status_changed") {
+            const room = rooms.find(r => r.room_number === payload.room_number);
+            if (room) {
+              room.status = payload.status;
+              if (payload.status === "Clean") {
+                room.guest_name = null;
+                room.nights = null;
+              }
+            }
+          }
+
+          renderAll();
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      socket.onclose = () => {
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    function renderAll() {
+      updateStats();
+      renderRoomGrid();
+    }
+
+    function updateStats() {
+      const total = 24;
+      const countOccupied = rooms.filter(r => r.status === "Occupied").length;
+      const countDirty = rooms.filter(r => r.status === "Dirty" || r.status === "Cleaning").length;
+      const countMaint = rooms.filter(r => r.status === "Maintenance").length;
+      const countReady = rooms.filter(r => r.status === "Clean").length;
+
+      document.getElementById("stat-ready-val").innerText = countReady;
+      document.getElementById("stat-ready-pct").innerText = `Ready (${Math.round((countReady / total) * 100)}%)`;
+
+      document.getElementById("stat-occupied-val").innerText = countOccupied;
+      document.getElementById("stat-occupied-pct").innerText = `Occupied (${Math.round((countOccupied / total) * 100)}%)`;
+
+      document.getElementById("stat-dirty-val").innerText = countDirty;
+      document.getElementById("stat-dirty-pct").innerText = `Dirty/Cleaning (${Math.round((countDirty / total) * 100)}%)`;
+
+      document.getElementById("stat-maintenance-val").innerText = countMaint;
+      document.getElementById("stat-maintenance-pct").innerText = `Maintenance (${Math.round((countMaint / total) * 100)}%)`;
+    }
+
+    function renderRoomGrid() {
+      const f1 = document.getElementById("floor-1-grid");
+      const f2 = document.getElementById("floor-2-grid");
+      const f3 = document.getElementById("floor-3-grid");
+
+      f1.innerHTML = "";
+      f2.innerHTML = "";
+      f3.innerHTML = "";
+
+      const sortedRooms = [...rooms].sort((a, b) => a.room_number - b.room_number);
+
+      sortedRooms.forEach(room => {
+        const box = document.createElement("div");
+        box.className = `room-box ${room.status.toLowerCase()}`;
+        box.onclick = () => showRoomDetails(room.room_number);
+
+        box.innerHTML = `
+          <span class="room-status-dot"></span>
+          <div class="room-number">${room.room_number}</div>
+          <div class="room-type-lbl">${room.room_type}</div>
+        `;
+
+        if (room.floor === 1) f1.appendChild(box);
+        else if (room.floor === 2) f2.appendChild(box);
+        else if (room.floor === 3) f3.appendChild(box);
+      });
+    }
+
+    function showRoomDetails(roomNumber) {
+      const room = rooms.find(r => r.room_number === roomNumber);
+      if (!room) return;
+
+      document.getElementById("checkin-panel").style.display = "none";
+      document.getElementById("checkout-panel").style.display = "none";
+
+      document.getElementById("detail-title").innerText = `Room ${room.room_number} Details`;
+      document.getElementById("detail-type").innerText = room.room_type;
+      document.getElementById("detail-price").innerText = room.price;
+      document.getElementById("detail-status").innerText = room.status;
+      document.getElementById("detail-guest").innerText = room.guest_name || "None";
+      document.getElementById("detail-nights").innerText = room.nights || "0";
+
+      const actions = document.getElementById("detail-actions");
+      actions.innerHTML = "";
+
+      if (room.status === "Clean") {
+        actions.innerHTML = `<button class="btn-primary" onclick="openCheckinForm(${room.room_number})">Check-in Guest</button>`;
+      } else if (room.status === "Occupied") {
+        actions.innerHTML = `<button class="btn-primary" style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);" onclick="openCheckoutForm(${room.room_number})">Check-out / Bill</button>`;
+      } else {
+        actions.innerHTML = `<span style="color: var(--text-secondary); font-size: 0.9rem;">Room is currently in state <strong>${room.status}</strong> and cannot accept check-in.</span>`;
+      }
+
+      document.getElementById("room-detail-panel").style.display = "block";
+    }
+
+    function closeDetails() {
+      document.getElementById("room-detail-panel").style.display = "none";
+    }
+
+    function openCheckinForm(roomNumber) {
+      document.getElementById("room-detail-panel").style.display = "none";
+      document.getElementById("checkin-room-num").innerText = roomNumber;
+      document.getElementById("checkin-room-input").value = roomNumber;
+      document.getElementById("checkin-name").value = "";
+      document.getElementById("checkin-nights").value = "1";
+      document.getElementById("checkin-panel").style.display = "block";
+    }
+
+    function cancelCheckin() {
+      document.getElementById("checkin-panel").style.display = "none";
+    }
+
+    async function submitCheckin(event) {
+      event.preventDefault();
+      const roomNumber = document.getElementById("checkin-room-input").value;
+      const guestName = document.getElementById("checkin-name").value;
+      const nights = document.getElementById("checkin-nights").value;
+
+      const room = rooms.find(r => r.room_number === parseInt(roomNumber));
+      if (!room) return;
+
+      try {
+        const response = await fetch(`${RECEPTION_API}/check-in?guest_name=${encodeURIComponent(guestName)}&room_type=${room.room_type}&nights=${nights}&floor_preference=${room.floor}&room_number=${room.room_number}`, {
+          method: "POST"
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          alert(`Check-in failed: ${data.detail || response.statusText}`);
+        } else {
+          document.getElementById("checkin-panel").style.display = "none";
+          await fetchRooms();
+        }
+      } catch (err) {
+        console.error("Check-in error:", err);
+      }
+    }
+
+    function openCheckoutForm(roomNumber) {
+      document.getElementById("room-detail-panel").style.display = "none";
+      document.getElementById("checkout-room-num").innerText = roomNumber;
+      document.getElementById("checkout-room-input").value = roomNumber;
+      document.getElementById("checkout-discount").value = "";
+      document.getElementById("checkout-late").checked = false;
+      document.getElementById("checkout-panel").style.display = "block";
+    }
+
+    function cancelCheckout() {
+      document.getElementById("checkout-panel").style.display = "none";
+    }
+
+    async function submitCheckout(event) {
+      event.preventDefault();
+      const roomNumber = document.getElementById("checkout-room-input").value;
+      const discount = document.getElementById("checkout-discount").value;
+      const late = document.getElementById("checkout-late").checked;
+
+      try {
+        const response = await fetch(`${RECEPTION_API}/check-out?room_number=${roomNumber}&discount_code=${encodeURIComponent(discount)}&late_checkout=${late}`, {
+          method: "POST"
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          alert(`Checkout failed: ${data.detail || response.statusText}`);
+        } else {
+          document.getElementById("checkout-panel").style.display = "none";
+          alert(`Guest Checked Out!\n\nRoom Charges: $${data.base_charge}\nFood Orders: $${data.room_service_charge}\nLate Fee: $${data.late_checkout_fee}\nDiscount: -$${data.discount_applied}\nTotal Bill: $${data.total_bill}`);
+          await fetchRooms();
+        }
+      } catch (err) {
+        console.error("Checkout error:", err);
+      }
+    }
+  </script>
+</body>
+
+</html>

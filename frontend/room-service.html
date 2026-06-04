@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HotelOS CRM - Room Service Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <h1>HotelOS <span class="badge" style="background: rgba(129, 140, 248, 0.15); color: var(--accent);">Room Service
+        Dashboard</span></h1>
+    <nav class="nav-bar">
+      <a href="/">Admin Dashboard</a>
+      <a href="/reception.html">Reception</a>
+      <a href="/room-service.html" class="active">Room Service</a>
+      <a href="/housekeeping.html">Housekeeping</a>
+      <a href="/maintenance.html">Maintenance</a>
+    </nav>
+  </header>
+
+  <main class="portal-container" style="max-width: 1400px;">
+    <div class="queue-columns" style="grid-template-columns: repeat(4, 1fr);">
+
+      <!-- 1. Received (Pending) -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>📥 Received</h2>
+          <span class="badge" id="received-count" style="background: var(--status-occupied); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="received-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No new orders.
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Preparing -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>🍳 Preparing</h2>
+          <span class="badge" id="preparing-count" style="background: var(--status-cleaning); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="preparing-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders
+            cooking.</p>
+        </div>
+      </section>
+
+      <!-- 3. Out for Delivery -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>🚗 Delivery</h2>
+          <span class="badge" id="delivery-count" style="background: var(--status-dirty); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="delivery-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders out.
+          </p>
+        </div>
+      </section>
+
+      <!-- 4. Delivered (Completed) -->
+      <section class="glass-card">
+        <div class="queue-column-header">
+          <h2>✓ Delivered</h2>
+          <span class="badge" id="delivered-count" style="background: var(--status-clean); color: white;">0</span>
+        </div>
+        <div class="queue-list" id="delivered-list">
+          <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No delivered
+            orders.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const ROOM_SERVICE_API = "http://localhost:8002";
+
+    async function loadOrders() {
+      try {
+        const response = await fetch(`${ROOM_SERVICE_API}/orders`);
+        if (response.ok) {
+          const orders = await response.json();
+          renderOrders(orders);
+        }
+      } catch (err) {
+        console.error("Error loading kitchen orders:", err);
+      }
+    }
+
+    function renderOrders(orders) {
+      const receivedList = document.getElementById("received-list");
+      const preparingList = document.getElementById("preparing-list");
+      const deliveryList = document.getElementById("delivery-list");
+      const deliveredList = document.getElementById("delivered-list");
+
+      const received = orders.filter(o => o.status === "Received");
+      const preparing = orders.filter(o => o.status === "Preparing");
+      const delivery = orders.filter(o => o.status === "Out for delivery");
+      const delivered = orders.filter(o => o.status === "Delivered");
+
+      document.getElementById("received-count").innerText = received.length;
+      document.getElementById("preparing-count").innerText = preparing.length;
+      document.getElementById("delivery-count").innerText = delivery.length;
+      document.getElementById("delivered-count").innerText = delivered.length;
+
+      const formatItems = (items) => items.map(i => `${i.name} (x${i.quantity})`).join(", ");
+
+      // 1. Render Received
+      if (received.length === 0) {
+        receivedList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No new orders.</p>`;
+      } else {
+        receivedList.innerHTML = "";
+        received.forEach(order => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${order.room_number}</span>
+              <span style="font-weight: 700; color: var(--accent);">$${order.total_price.toFixed(2)}</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">${formatItems(order.items)}</p>
+            <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: 100%;" onclick="updateOrderStatus('${order.order_id}', 'Preparing')">Start Cooking</button>
+          `;
+          receivedList.appendChild(card);
+        });
+      }
+
+      // 2. Render Preparing
+      if (preparing.length === 0) {
+        preparingList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders cooking.</p>`;
+      } else {
+        preparingList.innerHTML = "";
+        preparing.forEach(order => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${order.room_number}</span>
+              <span style="font-weight: 700; color: var(--accent);">$${order.total_price.toFixed(2)}</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">${formatItems(order.items)}</p>
+            <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: 100%; background: var(--accent);" onclick="updateOrderStatus('${order.order_id}', 'Out for delivery')">Send to Room</button>
+          `;
+          preparingList.appendChild(card);
+        });
+      }
+
+      // 3. Render Delivery
+      if (delivery.length === 0) {
+        deliveryList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No orders out.</p>`;
+      } else {
+        deliveryList.innerHTML = "";
+        delivery.forEach(order => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${order.room_number}</span>
+              <span style="font-weight: 700; color: var(--accent);">$${order.total_price.toFixed(2)}</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.5rem;">${formatItems(order.items)}</p>
+            <button class="btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: 100%; background: var(--status-clean);" onclick="updateOrderStatus('${order.order_id}', 'Delivered')">Mark Delivered</button>
+          `;
+          deliveryList.appendChild(card);
+        });
+      }
+
+      // 4. Render Delivered
+      if (delivered.length === 0) {
+        deliveredList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 2rem;">No delivered orders.</p>`;
+      } else {
+        deliveredList.innerHTML = "";
+        // Show newest delivered first
+        delivered.reverse().forEach(order => {
+          const card = document.createElement("div");
+          card.className = "queue-item";
+          card.innerHTML = `
+            <div class="queue-item-row">
+              <span class="queue-item-title">Room ${order.room_number}</span>
+              <span class="status-badge clean">Delivered</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">${formatItems(order.items)}</p>
+            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              Total Price: <strong>$${order.total_price.toFixed(2)}</strong>
+            </div>
+          `;
+          deliveredList.appendChild(card);
+        });
+      }
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      try {
+        const response = await fetch(`${ROOM_SERVICE_API}/orders/${orderId}/status?status=${encodeURIComponent(status)}`, {
+          method: "POST"
+        });
+        if (response.ok) {
+          await loadOrders();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // WebSocket logic
+    let socket = null;
+    function initWebSocket() {
+      const wsUrl = `ws://${window.location.host}/ws`;
+      socket = new WebSocket(wsUrl);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "subscribe", topic: "*" }));
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          const { topic } = data;
+          if (topic.startsWith("room_service")) {
+            loadOrders();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      };
+
+      socket.onclose = () => {
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    // Init
+    loadOrders();
+    initWebSocket();
+  </script>
+</body>
+
+</html>
